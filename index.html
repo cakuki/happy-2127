@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy 2127</title>
+<meta name="description" content="A postcard from Can. It is snowing, the tea is hot.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0e13">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Happy 2127">
+<meta property="og:description" content="A postcard from Can. It is snowing, the tea is hot.">
+<meta property="og:url" content="https://cakuki.github.io/happy-2127/">
+<meta property="og:image" content="https://cakuki.github.io/happy-2127/art/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="art/icon.png">
+<link rel="preload" href="font/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div id="card">
+    <div id="leaf">
+      <section id="front" aria-label="Front of the card">
+        <canvas id="scene" width="512" height="768" role="img" aria-label="Pixel art. Can sits in a worn green armchair with a steaming mug. Behind the window it snows on a city in the evening; a copper lamp is lit."></canvas>
+        <div id="line" class="frame" hidden>
+          <div id="line-who" aria-hidden="true">Can</div>
+          <div id="line-text" aria-hidden="true"><span id="typed"></span><span id="untyped"></span></div>
+          <button id="line-turn" type="button" hidden>Turn the card over</button>
+        </div>
+        <p id="spoken" class="unseen" aria-live="polite"></p>
+      </section>
+      <section id="back" aria-label="Back of the card" inert>
+        <header>
+          <div><h1>Post card</h1><p id="to" hidden>To: <span id="who"></span></p></div>
+          <div id="stamp" aria-hidden="true"><canvas id="stamp-art" width="80" height="96"></canvas><b>2127</b></div>
+          <svg id="postmark" viewBox="0 0 150 76" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="38" cy="38" r="35"/><circle cx="38" cy="38" r="22"/><path d="M76 20q9-7 18 0t18 0 18 0 18 0M78 32q9-7 18 0t18 0 18 0 18 0M78 44q9-7 18 0t18 0 18 0 18 0M76 56q9-7 18 0t18 0 18 0 18 0"/></g><g fill="currentColor" text-anchor="middle"><text x="38" y="36">31.12.</text><text x="38" y="48">2126</text></g></svg>
+        </header>
+        <div id="note" tabindex="0"></div>
+        <footer><span id="from">Can</span><small>Real paper. Please don’t tell the Department.</small></footer>
+      </section>
+    </div>
+  </div>
+  <button id="turn" type="button" hidden>Turn over</button>
+  <noscript>Happy 2127! The card itself needs JavaScript.</noscript>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

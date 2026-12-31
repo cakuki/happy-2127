@@ -1,0 +1,15 @@
+{
+  "name": "happy-2127",
+  "version": "1.0.0",
+  "description": "An animated new year postcard from 2127, and the tool that addresses it.",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "bin": { "happy-2127": "bin/happy-2127.mjs" },
+  "scripts": {
+    "address": "node bin/happy-2127.mjs",
+    "start": "node bin/serve.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20.11" }
+}

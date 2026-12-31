@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import test from 'node:test';
+import { HOME, letterIn, linkFor, open, seal, tidy } from '../src/letter.js';
+const cli = new URL('../bin/happy-2127.mjs', import.meta.url).pathname, run = promisify(execFile);
+const letters = [{ who: 'Ena', msg: '"Quotes"; semicolons=and & signs? 100% #fine' }, { who: 'Işıl Çağrı', msg: 'Frohes Neues, Grüße!\nMutlu yıllar 🎆' }, { who: 'Ena', msg: '' }, { who: '', msg: 'only a note' }];
+
+test('a letter comes back exactly as it was written', async () => { for (const l of letters) assert.deepEqual((await letterIn(await linkFor(l))).letter, l); });
+test('the longest letter fits in a link that chat apps accept', async () => assert.ok((await linkFor({ who: 'W'.repeat(40), msg: 'ü'.repeat(700) })).length < 2100));
+test('nothing readable and nothing to escape in the link', async () => { const u = await linkFor(letters[0]); assert.match(u.slice(HOME.length), /^\?[\w-]+$/); assert.ok(!u.includes('Ena')); });
+test('the same letter never looks the same twice', async () => assert.notEqual(await seal(letters[0]), await seal(letters[0])));
+test('a changed, cut or foreign link is refused, not guessed', async () => {
+  const s = await seal(letters[0]); const flipped = s.slice(0, 30) + (s[30] === 'A' ? 'B' : 'A') + s.slice(31);
+  for (const bad of [flipped, s.slice(0, -4), 'x'.repeat(60), '', '%%%']) assert.equal(await open(bad), null);
+  assert.deepEqual(await letterIn(`${HOME}?${flipped}`), { sealed: true, letter: null });
+  assert.equal((await letterIn(`${HOME}?${s.slice(0, 30)}`)).sealed, true);
+  assert.deepEqual(await letterIn(`${HOME}?utm_source=x&fbclid=IwAR0${'a'.repeat(60)}`), { sealed: false, letter: null });
+});
+test('survives what chat apps add to a link', async () => { const u = await linkFor(letters[1]); for (const v of [`${u}&fbclid=abc`, `${u}=`, `${u}.`, `${u})`, `${u}!`, `${u}%20`, u.replace('?', '?utm_source=x&'), `${u}#top`]) assert.deepEqual((await letterIn(v)).letter, letters[1]); });
+test('too long and empty letters are refused with a reason', () => { assert.throws(() => tidy({ who: 'x'.repeat(41) }), /41 characters/); assert.throws(() => tidy({ who: ' ' }), /needs a name/); });
+test('command line: writes, reads, and complains', async () => {
+  const written = await linkFor({ who: 'Ena', msg: 'Hello; "you"' }), piped = run('node', [cli, '--who', 'Ena', '--msg', '-']); piped.child.stdin.end('line one\nline two\n');
+  const [link, read, two, ...bad] = await Promise.all([run('node', [cli, 'Ena', 'Hello; "you"']), run('node', [cli, '--read', encodeURIComponent(written)]), piped,
+    ...[[], ['Ena', 'not', 'quoted'], ['--read', HOME]].map((a) => run('node', [cli, ...a]).then(() => 0, (e) => e.code))]);
+  assert.deepEqual((await letterIn(link.stdout.trim())).letter, { who: 'Ena', msg: 'Hello; "you"' });
+  assert.equal(read.stdout, 'who: Ena\nmsg: Hello; "you"\n');
+  assert.equal((await letterIn(two.stdout.trim())).letter.msg, 'line one\nline two');
+  assert.deepEqual(bad, [1, 1, 1]);
+});
