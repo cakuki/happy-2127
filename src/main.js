@@ -1,10 +1,14 @@
-import { letterIn } from './letter.js?v=3';
-import { goodbyes, greeting, onTheBack, returns, smirks, smudged, taps } from './lines.js?v=2';
-import { Scene } from './scene.js?v=2';
-import { Visit, drawer, oClock } from './visit.js?v=2';
+import { letterIn } from './letter.js?v=4';
+import { texts } from './lines.js?v=4';
+import { Scene } from './scene.js?v=4';
+import { Visit, drawer, oClock } from './visit.js?v=4';
 
 const el = (id) => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a);
 const { sealed, letter } = await letterIn(location.href);
+const lang = letter?.lang ?? (/^tr\b/i.test(navigator.language) ? 'tr' : 'en'); // a card without a letter goes by the browser
+const { greeting, onTheBack, smudged, smirks, taps, goodbyes, returns, page } = texts[lang], clock = (ms) => oClock(ms, lang === 'en' ? undefined : lang);
+document.documentElement.lang = lang; document.title = page.title; el('scene').setAttribute('aria-label', page.here); el('front').setAttribute('aria-label', page.frontLabel); el('back').setAttribute('aria-label', page.backLabel);
+for (const [id, text] of [['line-turn', page.offer], ['turn', page.turn], ['card-word', page.card], ['to-word', page.to], ['small', page.small]]) el(id).textContent = text;
 
 // ---- one clock for everything: it stands still while the page is in the background
 let now = 0; const waiting = new Set();
@@ -14,7 +18,7 @@ const pass = (dt) => { now += dt; for (const w of waiting) if (w.at <= now) { wa
 // without the pictures the words still arrive
 const blank = { room: null, step() {}, draw() {}, fit() {}, snap() {} };
 const [scene] = await Promise.all([Scene.load(el('scene')).catch((e) => { console.error(e); return blank; }), document.fonts.load('20px VT323').catch(() => {})]);
-Object.assign(scene, { pose: 'rest', eyes: '', mouth: '', face: '', gone: 0 });
+Object.assign(scene, { pose: 'rest', eyes: '', mouth: '', face: '', gone: 0, lang });
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---- movements
@@ -38,7 +42,7 @@ const acts = {
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 /** a random line of a list, and none again before all of them have been said; remembered between visits */
 function fresh(name, list) {
-  const said = drawer(name); let old = said.get(); if (!Array.isArray(old)) old = [];
+  const said = drawer(lang === 'en' ? name : `${name}-${lang}`); let old = said.get(); if (!Array.isArray(old)) old = [];
   let left = list.filter((s) => !old.includes(s));
   if (!left.length) { old = old.slice(-1); left = list.filter((s) => !old.includes(s)); }
   const line = any(left); said.set([...old, line]); return line;
@@ -46,15 +50,15 @@ function fresh(name, list) {
 
 const asked = new URLSearchParams(location.hash.slice(1)).get('show'); // #show=stretch plays one movement again and again
 // ---- five minutes in an hour: he snaps his fingers and is gone, and there is a note on the chair
-const visit = new Visit(drawer('visit')), label = el('scene').getAttribute('aria-label');
+const visit = new Visit(drawer('visit'));
 function empty(back) {
-  scene.gone = 1; scene.time = oClock(back);
-  el('scene').setAttribute('aria-label', `Pixel art. A worn green armchair, empty. On it a note: Back at ${oClock(back)}. Behind the window it snows on a city in the evening; a copper lamp is lit.`);
+  scene.gone = 1; scene.time = clock(back);
+  el('scene').setAttribute('aria-label', page.gone(clock(back)));
 }
 async function fade(to, s) { if (!still.matches) for (const from = scene.gone, t0 = now; now < t0 + s;) { scene.gone = from + (to - from) * (now - t0) / s; await wait(.01); } scene.gone = to; }
 async function leave(goes = () => visit.leave()) {
   scene.face = 'smirk'; await wait(.35); do { while (turned()) await wait(.2); await say(any(goodbyes), 1.6); } while (turned()); scene.face = ''; // nobody should miss it behind the card
-  const back = goes(); scene.time = oClock(back);
+  const back = goes(); scene.time = clock(back);
   if (!still.matches) {
     await eyes(['half', .1]);
     for (const [pose, s] of [['str-0', .17], ['str-1', .17], ['snap-0', .75], ['snap-1', .3]]) { scene.pose = pose; if (pose === 'snap-1') scene.snap(); await wait(s); }
@@ -63,7 +67,7 @@ async function leave(goes = () => visit.leave()) {
   scene.pose = 'rest'; empty(back);
 }
 let greeted = !!asked; // if he was out when the card was opened, the greeting is still to come
-async function comeBack() { await fade(0, .7); el('scene').setAttribute('aria-label', label); await wait(.6); await blink(); if (greeted) await say(any(returns), 3); else await welcome(); }
+async function comeBack() { await fade(0, .7); el('scene').setAttribute('aria-label', page.here); await wait(.6); await blink(); if (greeted) await say(any(returns), 3); else await welcome(); }
 
 // ---- talking: the game's dialogue box, letter by letter
 let hurry = false, hush = 0, quiet = 0, tapped = -9; // quiet: when he last stopped talking; tapped: when somebody last tapped him
@@ -91,7 +95,7 @@ el('front').addEventListener('click', (e) => { // while he talks, a tap finishes
 
 // ---- the back
 function turn(over = !el('leaf').classList.contains('turned')) {
-  el('leaf').classList.toggle('turned', over); el('front').inert = over; el('back').inert = !over; el('turn').textContent = over ? 'Back to the front' : 'Turn over';
+  el('leaf').classList.toggle('turned', over); el('front').inert = over; el('back').inert = !over; el('turn').textContent = over ? page.front : page.turn;
   el('turn').hidden = false;
   if (over) { hush++; el('line').hidden = true; fitNote(); el('turn').focus({ preventScroll: true }); }
 }

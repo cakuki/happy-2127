@@ -8,6 +8,7 @@ import { squeeze, unsqueeze } from './squeeze.js';
 
 export const HOME = 'https://cakuki.github.io/happy-2127/';
 export const MAX = { who: 40, msg: 700 };
+export const LANGS = ['en', 'tr']; // the language of what the card says by itself; the note is in any language
 
 const utf8 = (s) => new TextEncoder().encode(s), sha = async (...parts) => new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(parts.flatMap((p) => [...p]))));
 const keys = {}; // one for each way of sealing
@@ -18,8 +19,9 @@ const toBytes = (text) => Uint8Array.from(atob(text.replaceAll('-', '+').replace
 const length = (s) => [...s].length;
 
 /** Trims a letter and checks that it fits on the card. */
-export function tidy({ who = '', msg = '' } = {}) {
-  const letter = { who: String(who).replace(/[\s\0]+/g, ' ').trim(), msg: String(msg).replace(/\0/g, '').replace(/\r\n?/g, '\n').trim() };
+export function tidy({ lang, who = '', msg = '' } = {}) {
+  if (!LANGS.includes(lang)) throw new Error(`The language of the card is one of: ${LANGS.join(', ')}.`);
+  const letter = { lang, who: String(who).replace(/[\s\0]+/g, ' ').trim(), msg: String(msg).replace(/\0/g, '').replace(/\r\n?/g, '\n').trim() };
   if (!letter.who && !letter.msg) throw new Error('A card needs a name, a note, or both.');
   for (const k of ['who', 'msg']) if (length(letter[k]) > MAX[k]) throw new Error(`"${k}" is ${length(letter[k])} characters long; ${MAX[k]} fit on the card.`);
   return letter;
@@ -28,22 +30,24 @@ export function tidy({ who = '', msg = '' } = {}) {
 // A link should be short, so: squeezed text, and only 4 bytes of checksum in front. The checksum also starts the
 // cipher, so the same letter always gives the same link. With a key that everybody can read, more would protect nothing.
 const CHECK = 4;
-const checksum = async (body) => (await sha(utf8('happy-2127/2'), body)).slice(0, CHECK);
+// The language costs nothing: it is part of what the checksum is made of, and only the right one fits.
+const checksum = async (lang, body) => (await sha(utf8(lang === 'en' ? 'happy-2127/2' : `happy-2127/2/${lang}`), body)).slice(0, CHECK);
 const cipher = async (way, check, body) => { const counter = new Uint8Array(16); counter.set(check); return new Uint8Array(await crypto.subtle[way]({ name: 'AES-CTR', counter, length: 64 }, await getKey('AES-CTR'), body)); };
 
-/** { who, msg } -> text that is safe in a URL as it is */
+/** { lang, who, msg } -> text that is safe in a URL as it is */
 export async function seal(letter) {
-  const { who, msg } = tidy(letter), body = squeeze(`${who}\n${msg}`), check = await checksum(body);
+  const { lang, who, msg } = tidy(letter), body = squeeze(`${who}\n${msg}`), check = await checksum(lang, body);
   return toText([...check, ...await cipher('encrypt', check, body)]);
 }
 
-/** the sealed text -> { who, msg }, or null when it is not one of ours or was changed on the way */
+/** the sealed text -> { lang, who, msg }, or null when it is not one of ours or was changed on the way */
 export async function open(sealed) {
   try {
     const bytes = toBytes(sealed), check = bytes.slice(0, CHECK), body = await cipher('decrypt', check, bytes.slice(CHECK));
-    if (String(await checksum(body)) !== String(check)) return await openFirst(bytes);
+    let lang; for (const l of LANGS) if (String(await checksum(l, body)) === String(check)) lang = l;
+    if (!lang) return await openFirst(bytes);
     const [who, ...msg] = unsqueeze(body).split('\n');
-    return tidy({ who, msg: msg.join('\n') });
+    return tidy({ lang, who, msg: msg.join('\n') });
   } catch { return null; }
 }
 
@@ -51,7 +55,7 @@ export async function open(sealed) {
 async function openFirst(bytes) {
   const body = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: utf8('happy-2127/1') }, await getKey('AES-GCM'), bytes.slice(12));
   const [who, msg] = JSON.parse(new TextDecoder().decode(body));
-  return tidy({ who, msg });
+  return tidy({ lang: 'en', who, msg });
 }
 
 export async function linkFor(letter, home = HOME) {

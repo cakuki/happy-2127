@@ -35,18 +35,18 @@
       </section>
       <section id="back" aria-label="Back of the card" inert>
         <header>
-          <div><h1>Post card</h1><p id="to" hidden>To: <span id="who"></span></p></div>
+          <div><h1 id="card-word">Post card</h1><p id="to" hidden><span id="to-word">To:</span> <span id="who"></span></p></div>
           <div id="stamp" aria-hidden="true"><canvas id="stamp-art" width="80" height="96"></canvas><b>2127</b></div>
           <svg id="postmark" viewBox="0 0 150 76" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="38" cy="38" r="35"/><circle cx="38" cy="38" r="22"/><path d="M76 20q9-7 18 0t18 0 18 0 18 0M78 32q9-7 18 0t18 0 18 0 18 0M78 44q9-7 18 0t18 0 18 0 18 0M76 56q9-7 18 0t18 0 18 0 18 0"/></g><g fill="currentColor" text-anchor="middle"><text x="38" y="36">31.12.</text><text x="38" y="48">2126</text></g></svg>
         </header>
         <div id="note" tabindex="0"></div>
-        <footer><span id="from">Can</span><small>Real paper. Please don’t tell the Department.</small></footer>
+        <footer><span id="from">Can</span><small id="small">Real paper. Please don’t tell the Department.</small></footer>
       </section>
     </div>
   </div>
   <button id="turn" type="button" hidden>Turn over</button>
   <noscript>Happy 2127! The card itself needs JavaScript.</noscript>
 </main>
-<script type="module" src="src/main.js?v=3"></script>
+<script type="module" src="src/main.js?v=4"></script>
 </body>
 </html>

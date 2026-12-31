@@ -15,11 +15,11 @@ const GIVE = [578, 594, 610, 626];
 // ?v: raised whenever pictures and code change together, so that a browser never mixes an old and a new one
 export class Scene {
   pose = 'rest'; eyes = ''; mouth = ''; face = ''; lift = 0; // lift: extra pixels upwards, for a stretch
-  gone = 0; time = ''; // gone: 0 he is there, 1 he is not; time: what the note on the chair says
+  gone = 0; time = ''; lang = 'en'; // gone: 0 he is there, 1 he is not; time: what the note on the chair says
   t = 0; steam = []; owed = 0; spark = 9;
 
   static async load(canvas) {
-    const base = new URL('../art/', import.meta.url), fresh = (n) => new URL(`${n}?v=2`, base), get = (n) => picture(fresh(n).href);
+    const base = new URL('../art/', import.meta.url), fresh = (n) => new URL(`${n}?v=4`, base), get = (n) => picture(fresh(n).href);
     const [card, room, dark, can, extra] = await Promise.all([fetch(fresh('card.json')).then((r) => r.json()), get('room.webp'), get('dark.webp'), get('can.webp'), get('extra.webp')]);
     return new Scene(canvas, card, room, dark, can, extra);
   }
@@ -120,7 +120,7 @@ export class Scene {
 
   /** the note and the figures of the time are drawings; here they are only put in their places */
   drawNote() {
-    const { note, ink } = this.card, [sx, sy, w, h, x, y] = note.paper; this.g.drawImage(this.extra, sx, sy, w, h, x, y, w, h);
+    const { note, ink } = this.card, [sx, sy, w, h, x, y] = note.paper[this.lang]; this.g.drawImage(this.extra, sx, sy, w, h, x, y, w, h);
     // there are two drawings of every figure, so that 04:44 is not one 4 three times; and nobody writes along a ruler
     const signs = [...this.time].map((k, i) => ink[i % 2 ? `${k}b` : k] ?? ink[k]), gap = 3, width = signs.reduce((n, [, , w]) => n + w + gap, -gap);
     let at = Math.round(note.middle - width / 2);
