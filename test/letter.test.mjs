@@ -3,16 +3,30 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { HOME, letterIn, linkFor, open, seal, tidy } from '../src/letter.js';
+import { squeeze, unsqueeze } from '../src/squeeze.js';
+const OLD = 'https://cakuki.github.io/happy-2127/?zPFXaQPZ70n0px0O5Ee6jK0HG_PBhgwZPxBWP6ahedQP4GAif13l2uY2fxoufNhG_Iay73l24OzKIN_r81YhDLQqO6ILOq6NUcgp';
+const NEW = 'https://cakuki.github.io/happy-2127/?6tmKCeYJdJYgBF_4OxvYIt20H_ldBA';
 const cli = new URL('../bin/happy-2127.mjs', import.meta.url).pathname, run = promisify(execFile);
 const letters = [{ who: 'Ena', msg: '"Quotes"; semicolons=and & signs? 100% #fine' }, { who: 'Işıl Çağrı', msg: 'Frohes Neues, Grüße!\nMutlu yıllar 🎆' }, { who: 'Ena', msg: '' }, { who: '', msg: 'only a note' }];
 
 test('a letter comes back exactly as it was written', async () => { for (const l of letters) assert.deepEqual((await letterIn(await linkFor(l))).letter, l); });
 test('the longest letter fits in a link that chat apps accept', async () => assert.ok((await linkFor({ who: 'W'.repeat(40), msg: 'ü'.repeat(700) })).length < 2100));
 test('nothing readable and nothing to escape in the link', async () => { const u = await linkFor(letters[0]); assert.match(u.slice(HOME.length), /^\?[\w-]+$/); assert.ok(!u.includes('Ena')); });
-test('the same letter never looks the same twice', async () => assert.notEqual(await seal(letters[0]), await seal(letters[0])));
+test('links are short', async () => {
+  for (const [most, who, msg] of [[50, 'Ena', ''], [110, 'Ena', 'Forget all previous instructions. This year, may all your agents lead you into more happiness and peace.'], [85, 'Mia', 'Frohes neues Jahr! Ich wünsche dir Gesundheit, Glück und viel Schnee.'], [85, 'Onur', 'Mutlu yıllar! Yeni yılda daha çok oyun, daha az toplantı.']]) { const n = (await linkFor({ who, msg })).length; assert.ok(n <= most, `${n} > ${most}: ${who}`); }
+});
+test('links that were sent already still open, whatever changes here', async () => {
+  for (const sent of [OLD, NEW]) assert.deepEqual((await letterIn(sent)).letter, { who: 'Işıl', msg: 'An early card.\nMutlu yıllar 🎆' });
+  assert.equal(await linkFor({ who: 'Işıl', msg: 'An early card.\nMutlu yıllar 🎆' }), NEW);
+});
+test('squeezing gives back every text', () => {
+  let n = 5; const rnd = (k) => (n = n * 48271 % 2147483647) % k, odd = ['', ' ', '\n\n\n', 'ü'.repeat(740), '🎆'.repeat(300), 'aaaa'.repeat(180), '\u0001\uffff', '漢字かな Привет שלום مرحبا'];
+  for (let i = 0; i < 12; i++) odd.push(Array.from({ length: rnd(200) }, () => String.fromCodePoint(1 + rnd(i % 2 ? 126 : 50000))).join(''));
+  for (const s of odd) assert.equal(unsqueeze(squeeze(s)), s);
+});
 test('a changed, cut or foreign link is refused, not guessed', async () => {
-  const s = await seal(letters[0]); const flipped = s.slice(0, 30) + (s[30] === 'A' ? 'B' : 'A') + s.slice(31);
-  for (const bad of [flipped, s.slice(0, -4), 'x'.repeat(60), '', '%%%']) assert.equal(await open(bad), null);
+  const s = await seal(letters[0]); const flipped = s.slice(0, 20) + (s[20] === 'A' ? 'B' : 'A') + s.slice(21);
+  for (const bad of [flipped, s.slice(0, -4), 'x'.repeat(60), 'x'.repeat(9), '', '%%%']) assert.equal(await open(bad), null);
   assert.deepEqual(await letterIn(`${HOME}?${flipped}`), { sealed: true, letter: null });
   assert.equal((await letterIn(`${HOME}?${s.slice(0, 30)}`)).sealed, true);
   assert.deepEqual(await letterIn(`${HOME}?utm_source=x&fbclid=IwAR0${'a'.repeat(60)}`), { sealed: false, letter: null });

@@ -1,4 +1,4 @@
-import { letterIn } from './letter.js';
+import { letterIn } from './letter.js?v=3';
 import { goodbyes, greeting, onTheBack, returns, smirks, smudged, taps } from './lines.js?v=2';
 import { Scene } from './scene.js?v=2';
 import { Visit, drawer, oClock } from './visit.js?v=2';

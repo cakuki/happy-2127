@@ -19,13 +19,13 @@ It needs Node 20.11 or newer (or Bun) and has no dependencies. `--copy` copies t
 what a link says, `--msg -` reads a longer note from stdin, and `--help` lists the rest. The link is safe to paste as it is; it needs no
 further URL encoding.
 
-**How private is it?** The name and the note are encrypted (AES-GCM), so nobody reads them by looking at the link, and a changed link is
+**How private is it?** The name and the note are encrypted (AES), so nobody reads them by looking at the link, and a changed link is
 refused. But the page has to open a card without a password, so the key is in this public code. **Whoever has the link can read the note**, and
 that includes every place that keeps links: chats, browser histories, server logs. Anybody can also write a card with this tool. Send wishes, not secrets.
 
 ## How it works
 
-No build step and no libraries: `index.html`, `style.css`, and five small modules.
+No build step and no libraries: `index.html`, `style.css`, and six small modules.
 
 | | |
 |---|---|
@@ -34,6 +34,7 @@ No build step and no libraries: `index.html`, `style.css`, and five small module
 | `src/visit.js` | he stays five minutes in an hour, then leaves a note on the chair; the time is kept in `localStorage`, in your browser only |
 | `src/lines.js` | everything that is said: now and then, when somebody taps him, when he goes, when he returns |
 | `src/letter.js` | seals and opens the note; shared with the command line tool |
+| `src/squeeze.js` | keeps links short: a small text predictor that has read some wishes in advance, and an arithmetic coder. Changing it breaks links that were sent |
 
 `npm start` serves the page at `http://localhost:2127/`, `npm test` runs the tests. To look at one movement again and again, add `#show=sip`,
 `#show=stretch`, `#show=smirk` or `#show=leave`.
