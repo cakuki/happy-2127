@@ -25,17 +25,18 @@ that includes every place that keeps links: chats, browser histories, server log
 
 ## How it works
 
-No build step and no libraries: `index.html`, `style.css`, and four small modules.
+No build step and no libraries: `index.html`, `style.css`, and five small modules.
 
 | | |
 |---|---|
 | `src/scene.js` | draws the picture on a canvas of 512 x 768 true pixels: snow, window lights, steam, breathing, poses |
 | `src/main.js` | one clock, what happens when, the dialogue box, turning the card |
-| `src/lines.js` | everything that is said |
+| `src/visit.js` | he stays five minutes in an hour, then leaves a note on the chair; the time is kept in `localStorage`, in your browser only |
+| `src/lines.js` | everything that is said: now and then, when somebody taps him, when he goes, when he returns |
 | `src/letter.js` | seals and opens the note; shared with the command line tool |
 
 `npm start` serves the page at `http://localhost:2127/`, `npm test` runs the tests. To look at one movement again and again, add `#show=sip`,
-`#show=stretch` or `#show=smirk`.
+`#show=stretch`, `#show=smirk` or `#show=leave`.
 
 ## Licence
 
